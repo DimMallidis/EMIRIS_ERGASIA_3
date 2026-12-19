@@ -7,3 +7,9 @@
 ΑΜ: 1115202300109
 
 First change that was made was an optimization in sift matching. Instead of calculating euclidean distances completely within for loops, we used eigen matrices to calculate and store the heavy calculations which are the squared norms and the dot products. That way for loop builds the distances using numbers already calculated. We lost early stoppage but runtime was halved. Results remained the same.
+
+Dimitris will run the experiments.
+
+We keep the S keypoints with the highest SIFT response per image (cv::SIFT::create(S), cut at exactly S), instead of a random subset, so that both images of a pair tend to keep the same strong points and fewer true correspondences are lost. Will ask for clarification if this is okay.
+
+IVF centroids from a √n database sample.
