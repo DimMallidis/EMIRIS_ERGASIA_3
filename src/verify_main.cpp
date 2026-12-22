@@ -1,46 +1,41 @@
-#include "cached_preprocess.hpp"
-#include "config.hpp"
-#include "evaluation.hpp"
-#include "index.hpp"
-#include "output.hpp"
-#include "verification.hpp"
+#include "verify_config.hpp"
 #include <exception>
 #include <iostream>
-#include <random>
+#include <stdexcept>
+#include <string>
 
-// use the same folder as search so both programs can reuse the vocabulary and BoVW vectors
-static const std::string CACHE_DIR = "cache";
+// verify has two commands
+// prepare runs once and writes the features into the cache folder
+// run reads that cache and runs one experiment, writing into its own -out folder
+
+// placeholder for the prepare command, which will be implemented later
+static void executePrepare(const PrepareConfig& config) {
+    (void)config;
+    throw std::logic_error("Error: verify prepare is not implemented yet");
+}
+
+// placeholder for the run command, which will be implemented later
+static void executeRun(const RunConfig& config) {
+    throw std::logic_error("Error: verify run -mode " + config.mode + " is not implemented yet");
+}
 
 int main(int argc, char** argv) {
     try {
-        Config config = parseArguments(argc, argv);
-        validateVerificationConfig(config);
-        checkOutputFile(config.output_file);
-        std::unique_ptr<SearchIndex> index = createIndex(config);
-
-        // the training sequences build the vocabulary, the chosen split gives the query and database vectors
-        DatasetSplit split = readSplitFile(config.split_file);
-        checkPaths(config, split);
-        Matrix centers = loadOrBuildVocabulary(config, split, CACHE_DIR);
-        VectorSet queries;
-        VectorSet database;
-        loadOrBuildVectors(config, split, centers, CACHE_DIR, queries, database);
-
-        // build the index once, then retrieve up to C candidates per query in the original order
-        index->build(database.vectors);
-        std::vector<QueryResult> results = runQueries(*index, database, queries, config.candidates);
-        // BoVW is only used to select the images, matching uses their original SIFT features
-        cv::Ptr<cv::SIFT> sift = cv::SIFT::create();
-
-        // matching and RANSAC run only on the candidates of each query, with one rng created from the seed
-        std::mt19937 rng(config.seed);
-        std::vector<VerifiedQuery> verified;
-        verified.reserve(results.size());
-        for (const QueryResult& result : results) {
-            verified.push_back(verifyQuery(config, result, CACHE_DIR, sift, rng));
+        if (argc < 2) {
+            throw std::invalid_argument("Error: missing command, prepare or run");
         }
-        writeVerifyResultsFile(config.output_file, index->name(), config.candidates, results, verified);
-        printVerifySummary(std::cout, index->name(), config.candidates, results, verified);
+
+        // the options of each command start after the command word
+        std::string command = argv[1];
+        if (command == "prepare") {
+            executePrepare(parsePrepareArguments(argc - 2, argv + 2));
+        }
+        else if (command == "run") {
+            executeRun(parseRunArguments(argc - 2, argv + 2));
+        }
+        else {
+            throw std::invalid_argument("Error: unknown command " + command + ", expected prepare or run");
+        }
     }
     catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
