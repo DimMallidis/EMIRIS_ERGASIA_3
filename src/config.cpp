@@ -10,7 +10,7 @@
 
 // stoi/stod throw their own exceptions with unclear messages ("stoi") when there is no number
 // at the start or it is out of range, so they are caught and reported with the flag name 
-static int integer(const std::string& flag, const std::string& value) {
+int parseIntegerOption(const std::string& flag, const std::string& value) {
     std::size_t end = 0;
     int parsed = 0;
     try {
@@ -25,7 +25,7 @@ static int integer(const std::string& flag, const std::string& value) {
     return parsed;
 }
 
-static double real(const std::string& flag, const std::string& value) {
+double parseRealOption(const std::string& flag, const std::string& value) {
     std::size_t end = 0;
     double parsed = 0.0;
     try {
@@ -41,7 +41,7 @@ static double real(const std::string& flag, const std::string& value) {
 }
 
 // a value that starts with '-' is another flag, unless it is a negative number like -1 or -.5
-static bool isFlag(const std::string& value) {
+bool looksLikeFlag(const std::string& value) {
     return value.size() > 1 && value[0] == '-' && !std::isdigit(static_cast<unsigned char>(value[1])) &&
            value[1] != '.';
 }
@@ -86,33 +86,33 @@ Config parseArguments(int argc, char** argv) {
             throw std::invalid_argument("Error: missing value for " + arg);
         }
         std::string value = argv[i];
-        if (isFlag(value)) {
+        if (looksLikeFlag(value)) {
             throw std::invalid_argument("Error: missing value for " + arg);
         }
         if (strings.count(arg)) {
             *strings[arg] = value;
         }
         else if (ints.count(arg)) {
-            *ints[arg] = integer(arg, value);
+            *ints[arg] = parseIntegerOption(arg, value);
         }
         else if (reals.count(arg)) {
-            *reals[arg] = real(arg, value);
+            *reals[arg] = parseRealOption(arg, value);
         }
         else if (arg == "-w") {
-            c.lsh_w = c.hc_w = real(arg, value);
+            c.lsh_w = c.hc_w = parseRealOption(arg, value);
         }
         else if (arg == "-M") {
-            c.hc_M = c.ivfpq_M = integer(arg, value);
+            c.hc_M = c.ivfpq_M = parseIntegerOption(arg, value);
         }
         else if (arg == "-nprobe") {
-            c.ivfflat_nprobe = c.ivfpq_nprobe = integer(arg, value);
+            c.ivfflat_nprobe = c.ivfpq_nprobe = parseIntegerOption(arg, value);
         }
         else if (arg == "-kclusters") {
-            c.ivfflat_kclusters = c.ivfpq_kclusters = integer(arg, value);
+            c.ivfflat_kclusters = c.ivfpq_kclusters = parseIntegerOption(arg, value);
             c.kclusters_given = true;
         }
         else if (arg == "-adaptive") {
-            int flag = integer(arg, value);
+            int flag = parseIntegerOption(arg, value);
             if (flag != 0 && flag != 1) {
                 throw std::invalid_argument("Error: adaptive must be 0 or 1");
             }

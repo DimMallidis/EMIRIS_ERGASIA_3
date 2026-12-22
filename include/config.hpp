@@ -59,6 +59,14 @@ struct DatasetSplit {
 // fill config struct with user inputs
 Config parseArguments(int argc, char** argv);
 
+// parse the value of one option, throw with the option name if it is not a whole number
+// shared by search and both verify subcommands
+int parseIntegerOption(const std::string& flag, const std::string& value);
+double parseRealOption(const std::string& flag, const std::string& value);
+
+// a value that starts with '-' is another option, unless it is a negative number like -1 or -.5
+bool looksLikeFlag(const std::string& value);
+
 // reads split.txt and categorizes each sequence folder into train, validation, or test
 DatasetSplit readSplitFile(const std::string& filename);
 
