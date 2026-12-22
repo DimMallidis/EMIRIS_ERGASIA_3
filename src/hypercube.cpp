@@ -16,7 +16,7 @@ static uint64_t mix64(uint64_t x) {
 Hypercube::Hypercube(int kproj, double w, int M, int probes, unsigned seed)
     : kproj(kproj), w(w), M(M), probes(probes), seed(seed) {
     if (kproj < 1 || kproj > 30 || w <= 0.0 || M <= 0 || probes <= 0) {
-        throw std::invalid_argument("Error: Hypercube needs 1 <= kproj <= 30 and w, M, probes > 0");
+        throw std::invalid_argument("Error: Hypercube needs 1 <= k <= 30 and w, M, probes > 0");
     }
 }
 

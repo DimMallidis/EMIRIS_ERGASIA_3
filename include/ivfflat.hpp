@@ -17,7 +17,8 @@ Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed
 // is stored in the inverted list of its nearest centroid, a query checks the lists of its nprobe nearest centroids exactly
 class IVFFlat : public SearchIndex {
 public:
-    // kclusters <= 0 means defaultClusters(n), throws std::invalid_argument if nprobe <= 0
+    // checks 1 <= nprobe <= kclusters
+    // kclusters <= database size is checked in build
     IVFFlat(int kclusters, int nprobe, unsigned seed);
 
     void build(const Matrix& database) override;

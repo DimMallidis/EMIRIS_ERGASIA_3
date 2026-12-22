@@ -55,8 +55,8 @@ Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed
 
 // check and save the parameters
 IVFFlat::IVFFlat(int kclusters, int nprobe, unsigned seed) : kclusters(kclusters), nprobe(nprobe), seed(seed) {
-    if (nprobe <= 0) {
-        throw std::invalid_argument("Error: IVFFlat needs nprobe > 0");
+    if (nprobe < 1 || nprobe > kclusters) {
+        throw std::invalid_argument("Error: IVFFlat needs 1 <= nprobe <= kclusters");
     }
 }
 

@@ -8,8 +8,8 @@
 // check and save the parameters, nbits <= 8 so a code fits in one byte
 IVFPQ::IVFPQ(int kclusters, int nprobe, int M, int nbits, unsigned seed)
     : kclusters(kclusters), nprobe(nprobe), M(M), nbits(nbits), seed(seed) {
-    if (nprobe <= 0 || M <= 0 || nbits < 1 || nbits > 8) {
-        throw std::invalid_argument("Error: IVFPQ needs nprobe > 0, M > 0 and 1 <= nbits <= 8");
+    if (nprobe < 1 || nprobe > kclusters || M <= 0 || nbits < 1 || nbits > 8) {
+        throw std::invalid_argument("Error: IVFPQ needs 1 <= nprobe <= kclusters, M > 0 and 1 <= nbits <= 8");
     }
 }
 
@@ -27,7 +27,8 @@ void IVFPQ::build(const Matrix& database) {
     int n = static_cast<int>(database.size());
     int dim = static_cast<int>(database[0].size());
     if (dim % M != 0) {
-        throw std::invalid_argument("Error: the dimension K must be divisible by M");
+        throw std::invalid_argument("Error: the vector length " + std::to_string(dim) +
+                                    " is not divisible by the number of subvectors " + std::to_string(M));
     }
     sub_dim = dim / M;
 

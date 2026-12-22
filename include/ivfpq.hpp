@@ -12,11 +12,11 @@
 // the returned distances are these approximations, there is no exact re-ranking
 class IVFPQ : public SearchIndex {
 public:
-    // kclusters <= 0 means defaultClusters(n)
-    // throws std::invalid_argument if nprobe <= 0, M <= 0 or nbits not in [1, 8]
+    // checks 1 <= nprobe <= kclusters, M > 0 and 1 <= nbits <= 8
+    // kclusters <= database size is checked in build
     IVFPQ(int kclusters, int nprobe, int M, int nbits, unsigned seed);
 
-    // throws std::invalid_argument if the dimension K is not divisible by M
+    // throws error if the vector dimension is not divisible by M
     void build(const Matrix& database) override;
     std::vector<Neighbor> search(const std::vector<float>& query, int k) const override;
     std::string name() const override { return "IVFPQ"; }
