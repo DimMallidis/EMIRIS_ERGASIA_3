@@ -171,6 +171,14 @@ void checkPaths(Config& config, const DatasetSplit& split) {
     }
 }
 
+// throws if a set does not have the expected number of sequences
+static void checkCount(const std::vector<std::string>& sequences, std::size_t expected, const std::string& name) {
+    if (sequences.size() != expected) {
+        throw std::invalid_argument("Error: the split file has " + std::to_string(sequences.size()) + " " + name +
+                                    " sequences, expected " + std::to_string(expected));
+    }
+}
+
 // reads split.txt and categorizes each sequence folder into train, validation, or test
 DatasetSplit readSplitFile(const std::string& filename) {
     DatasetSplit split;
@@ -199,8 +207,15 @@ DatasetSplit readSplitFile(const std::string& filename) {
         else if (set_type == "test") {
             split.test.push_back(seq_name);
         }
+        else {
+            throw std::invalid_argument("Error: unknown set " + set_type + " for sequence " + seq_name +
+                                        " in the split file, expected train, validation or test");
+        }
     }
-
     file.close();
+
+    checkCount(split.train, TRAIN_SEQUENCES, "train");
+    checkCount(split.validation, VALIDATION_SEQUENCES, "validation");
+    checkCount(split.test, TEST_SEQUENCES, "test");
     return split;
 }

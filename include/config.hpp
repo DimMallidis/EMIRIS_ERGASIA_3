@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -56,6 +57,17 @@ struct DatasetSplit {
     std::vector<std::string> test;       // 23 names
 };
 
+// the number of sequences of each set in the given split.txt
+inline constexpr std::size_t TRAIN_SEQUENCES = 70;
+inline constexpr std::size_t VALIDATION_SEQUENCES = 23;
+inline constexpr std::size_t TEST_SEQUENCES = 23;
+
+// every HPatches sequence has the images 1.ppm to 6.ppm, image 1 is the query of the sequence
+inline constexpr int IMAGES_PER_SEQUENCE = 6;
+
+// MIRFlickr has the images im1.jpg to im25000.jpg
+inline constexpr int MIRFLICKR_IMAGES = 25000;
+
 // fill config struct with user inputs
 Config parseArguments(int argc, char** argv);
 
@@ -68,6 +80,7 @@ double parseRealOption(const std::string& flag, const std::string& value);
 bool looksLikeFlag(const std::string& value);
 
 // reads split.txt and categorizes each sequence folder into train, validation, or test
+// throws error if a line has an unknown set name or a set does not have 70, 23 and 23 sequences
 DatasetSplit readSplitFile(const std::string& filename);
 
 // strict validation for the verify executable, before preprocessing
