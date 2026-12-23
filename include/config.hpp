@@ -62,7 +62,7 @@ inline constexpr std::size_t TRAIN_SEQUENCES = 70;
 inline constexpr std::size_t VALIDATION_SEQUENCES = 23;
 inline constexpr std::size_t TEST_SEQUENCES = 23;
 
-// every HPatches sequence has the images 1.ppm to 6.ppm, image 1 is the query of the sequence
+// every HPatches sequence has the images 1.ppm to 6.ppm, in validation and test image 1 is the query
 inline constexpr int IMAGES_PER_SEQUENCE = 6;
 
 // MIRFlickr has the images im1.jpg to im25000.jpg
