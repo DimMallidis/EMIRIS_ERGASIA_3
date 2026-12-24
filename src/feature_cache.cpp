@@ -61,12 +61,12 @@ static std::vector<std::string> splitFieldsByTabs(const std::string& line) {
 Catalog readCatalog(const std::string& cache_dir) {
 
     // builds the path to images.tsv, which is always in the cache folder
-    fs::path manifest = fs::path(cache_dir) / "images.tsv";
+    fs::path images_tsv_path = fs::path(cache_dir) / "images.tsv";
 
     // opens the file and checks that it is readable, otherwise throws an error
-    std::ifstream in(manifest);
+    std::ifstream in(images_tsv_path);
     if (!in) {
-        throw std::runtime_error("Error: Could not open " + manifest.string() + ", run verify prepare first");
+        throw std::runtime_error("Error: Could not open " + images_tsv_path.string() + ", run verify prepare first");
     }
 
     // reads the file line by line, parsing each line into an ImageEntry and adding it to the Catalog
@@ -102,7 +102,7 @@ Catalog readCatalog(const std::string& cache_dir) {
 
         // the path is absolute or relative to the folder of images.tsv, here it becomes usable from where verify runs
         fs::path path(fields[1]);
-        entry.path = (path.is_absolute() ? path : manifest.parent_path() / path).lexically_normal().string();
+        entry.path = (path.is_absolute() ? path : images_tsv_path.parent_path() / path).lexically_normal().string();
 
         // the position of the image in images is also its row in bovw.f32 and dino.f32
         // add the position to the index_of map, which allows to find an image by its id in O(1)
@@ -119,7 +119,7 @@ Catalog readCatalog(const std::string& cache_dir) {
 
     // check that the catalog is not empty, otherwise throw an error
     if (catalog.images.empty()) {
-        throw std::runtime_error("Error: " + manifest.string() + " has no images");
+        throw std::runtime_error("Error: " + images_tsv_path.string() + " has no images");
     }
 
     return catalog;
@@ -175,4 +175,102 @@ SiftFeatures loadLocalFeatures(const std::string& cache_dir, const ImageEntry& e
         std::copy(row + 4, row + LOCAL_ROW_FLOATS, features.descriptors.data() + i * SIFT_DIMENSION);
     }
     return features;
+}
+
+// appends the keypoint rows of one image to local.f32, which the caller has opened in binary mode
+void appendLocalRows(std::ofstream& local, const std::vector<float>& rows) {
+
+    // check that rows is made of whole keypoints
+    if (rows.size() % LOCAL_ROW_FLOATS != 0) {
+        throw std::invalid_argument("Error: the keypoints of an image are not whole rows of local.f32");
+    }
+
+    // write the floats as raw bytes at eof
+    local.write(reinterpret_cast<const char*>(rows.data()), static_cast<std::streamsize>(rows.size() * sizeof(float)));
+    
+    // check that the write succeeded, otherwise throw an error
+    if (!local) {
+        throw std::runtime_error("Error: Could not write local.f32");
+    }
+}
+
+// writes images.tsv in the cache folder, one line per image in the order of the list of images
+void writeCatalog(const std::string& cache_dir, const std::vector<ImageEntry>& images) {
+
+    // build the path to images.tsv
+    fs::path images_tsv_path = fs::path(cache_dir) / "images.tsv";
+
+    // open the file in binary mode
+    std::ofstream out(images_tsv_path, std::ios::binary);
+
+    // write each image entry as a line in the file
+    for (const ImageEntry& image : images) {
+        out << image.id << '\t' << image.path << '\t' << image.width << '\t' << image.height << '\t'
+            << image.start << '\t' << image.count << '\n';
+    }
+
+    // close the file
+    out.close();
+
+    // check write was successful
+    if (!out) {
+        throw std::runtime_error("Error: Could not write " + images_tsv_path.string() + ", check the free disk space");
+    }
+}
+
+// helper func that takes a matrix and writes its contents into a .f32 file
+void writeF32Matrix(const std::string& file, const Matrix& matrix, std::size_t row_floats) {
+    
+    // open the file in binary mode
+    std::ofstream out(file, std::ios::binary);
+
+    // iterate through the rows and write each row as raw bytes
+    for (const std::vector<float>& row : matrix) {
+        if (row.size() != row_floats) {
+            throw std::invalid_argument("Error: a row of " + file + " has " + std::to_string(row.size()) +
+                                        " values instead of " + std::to_string(row_floats));
+        }
+        out.write(reinterpret_cast<const char*>(row.data()), static_cast<std::streamsize>(row_floats * sizeof(float)));
+    }
+
+    // close file
+    out.close();
+
+    // check write was successful
+    if (!out) {
+        throw std::runtime_error("Error: Could not write " + file + ", check the free disk space");
+    }
+}
+
+// helper func that reads a .f32 file and returns its contents as a matrix
+Matrix readF32Matrix(const std::string& file, std::size_t row_floats, std::size_t expected_rows) {
+
+    // open the file in binary mode and seek to the end to get its size
+    std::ifstream in(file, std::ios::binary | std::ios::ate);
+    if (!in) {
+        throw std::runtime_error("Error: Could not open " + file + ", run verify prepare first");
+    }
+
+    // check that the file size is exactly expected_rows * row_floats * sizeof(float)
+    std::size_t row_bytes = row_floats * sizeof(float);
+    std::size_t file_bytes = static_cast<std::size_t>(in.tellg());
+    if (file_bytes != expected_rows * row_bytes) {
+        throw std::runtime_error("Error: " + file + " has " + std::to_string(file_bytes) + " bytes, expected " +
+                                 std::to_string(expected_rows) + " rows of " + std::to_string(row_floats) + " floats");
+    }
+
+    // seek to the start of the file
+    in.seekg(0);
+
+    // make an empty matrix with the right dimensions
+    Matrix matrix(expected_rows, std::vector<float>(row_floats));
+
+    // iterate through the rows and read them into the matrix as raw bytes
+    for (std::vector<float>& row : matrix) {
+        in.read(reinterpret_cast<char*>(row.data()), static_cast<std::streamsize>(row_bytes));
+    }
+    if (!in) {
+        throw std::runtime_error("Error: Could not read " + file);
+    }
+    return matrix;
 }

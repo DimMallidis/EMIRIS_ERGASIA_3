@@ -1,7 +1,9 @@
 #pragma once
 
+#include "distance.hpp"      // Matrix
 #include "sift_features.hpp" // SiftFeatures, Point
 #include <cstddef>
+#include <fstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -34,3 +36,23 @@ Catalog readCatalog(const std::string& cache_dir);
 // keypoint i here is the keypoint with index i in classic.tsv and lg.tsv
 // throws error if the file is missing or is damaged or the rows of the image are outside it
 SiftFeatures loadLocalFeatures(const std::string& cache_dir, const ImageEntry& entry);
+
+// appends the keypoint rows of one image to local.f32, which the caller has opened in binary mode
+// rows holds LOCAL_ROW_FLOATS floats per keypoint
+// throws error if rows is not whole rows or if writing fails, for example on a full disk
+void appendLocalRows(std::ofstream& local, const std::vector<float>& rows);
+
+// writes images.tsv in the cache folder, one line per image in the order of the list of images
+// the paths must be absolute, readCatalog takes a relative path as relative to the cache folder
+// throws error if writing fails
+void writeCatalog(const std::string& cache_dir, const std::vector<ImageEntry>& images);
+
+// helper func that takes a matrix and writes its contents into a .f32 file
+// writes the rows one after the other in binary format, without line breaks, row_floats floats per row
+// throws error if writing fails or a row isnt row_floats long
+void writeF32Matrix(const std::string& file, const Matrix& matrix, std::size_t row_floats);
+
+// helper func that reads a .f32 file and returns its contents as a matrix, the opposite of writeF32Matrix
+// the file has no header, so the caller gives the floats per row and the number of rows
+// throws error if the file is missing or does not hold exactly expected_rows rows
+Matrix readF32Matrix(const std::string& file, std::size_t row_floats, std::size_t expected_rows);
