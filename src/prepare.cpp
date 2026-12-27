@@ -17,9 +17,6 @@ namespace fs = std::filesystem;
 // the old ones are deleted before a new extraction starts
 static const std::vector<std::string> OUTPUT_FILES{"images.tsv", "local.f32", "vocab.f32", "bovw.f32", "dino.f32"};
 
-// size of a DINO vector
-static constexpr std::size_t DINO_DIMENSION = 384;
-
 // struct used to total the time of a specific stage
 // acts as a stopwatch that can be paused and resumed
 struct StageTimer {

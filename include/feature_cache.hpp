@@ -11,6 +11,9 @@
 // number of floats in one row of local.f32: x, y, scale, angle in radians and the RootSIFT descriptor
 inline constexpr std::size_t LOCAL_ROW_FLOATS = 4 + SIFT_DIMENSION;
 
+// number of floats in one row of dino.f32, the size of a DINO vector
+inline constexpr std::size_t DINO_DIMENSION = 384;
+
 // one line of images.tsv
 struct ImageEntry {
     std::string id;         // the image id, like v_bird/1 or im123.jpg
