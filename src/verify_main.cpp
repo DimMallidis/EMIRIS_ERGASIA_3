@@ -1,17 +1,43 @@
+#include "feature_cache.hpp"
 #include "prepare.hpp"
+#include "retrieval.hpp"
 #include "verify_config.hpp"
+#include <chrono>
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 // verify has two commands
 // prepare runs once and writes the features into the cache folder
 // run reads that cache and runs one experiment, writing into its own -out folder
 
-// placeholder for the run command, which will be implemented later
+// runs one experiment and prints its total time
+// in retrieval mode it finds the candidates of every query and writes them in pairs.tsv
+// currently incomplete since evangelos needs to add fixed mode, matching, reranking and metrics
 static void executeRun(const RunConfig& config) {
-    throw std::logic_error("Error: verify run -mode " + config.mode + " is not implemented yet");
+    if (config.mode == "fixed") {
+        throw std::logic_error("Error: verify run -mode fixed is not implemented yet");
+    }
+    auto start = std::chrono::steady_clock::now();
+
+    // read the sequences of each set and the images of the cache
+    DatasetSplit split = readSplitFile(config.split_file);
+    Catalog catalog = readCatalog(config.cache_dir);
+
+    // create the output folder before the search, so a wrong path is found early
+    std::filesystem::create_directories(config.out_dir);
+
+    // search and write pairs.tsv
+    std::vector<RetrievedQuery> queries = retrieveCandidates(config, split, catalog);
+    std::vector<ImagePair> pairs = makeRetrievalPairs(queries);
+    writePairs(config.out_dir, pairs);
+    std::cout << "Wrote " << pairs.size() << " pairs in pairs.tsv\n";
+
+    std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
+    std::cout << "Total time of verify run: " << seconds.count() << " s\n";
 }
 
 int main(int argc, char** argv) {
